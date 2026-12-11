@@ -1,0 +1,202 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        "templates": {
+          "$templateId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['id', 'name', 'content', 'createdAt', 'updatedAt']) && newData.child('id').val() === $templateId && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 100 && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber() && newData.child('content/brand/beerName').isString() && newData.child('content/brand/breweryName').isString() && newData.child('content/brand/ticker').isString() && newData.child('content/events').hasChildren())"
+          }
+        },
+        "games": {
+          "$gameId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['gameCode', 'name', 'status', 'createdAt', 'updatedAt']) && newData.child('gameCode').val() === $gameId && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 100 && newData.child('status').isString() && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber())"
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "games": {
+      "$gameId": {
+        ".read": "auth != null && data.child('meta/hostUid').val() === auth.uid",
+        ".write": "auth != null && ((!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.child('meta/hostUid').val() === auth.uid) || (data.exists() && data.child('meta/hostUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['meta', 'public', 'host'])",
+        "meta": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren(['hostUid', 'createdAt', 'schemaVersion'])",
+          "hostUid": {
+            ".validate": "newData.isString() && newData.val().length >= 10 && (!data.exists() || newData.val() === data.val())"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && (!data.exists() || newData.val() === data.val())"
+          },
+          "schemaVersion": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && (!data.exists() || newData.val() === data.val())"
+          },
+          "$other": { ".validate": false }
+        },
+        "public": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren(['gameId', 'status', 'phase', 'round', 'roundCount', 'revision', 'tradeOpen', 'playerCount', 'votedCount', 'priceRappen', 'referencePriceRappen', 'availableShares', 'totalShares', 'updatedAt'])",
+          "gameId": { ".validate": "newData.isString() && newData.val() === $gameId" },
+          "status": { ".validate": "newData.isString() && newData.val().matches(/^(lobby|introduction|playing|finished|paused)$/)" },
+          "phase": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "round": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 10" },
+          "roundCount": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() === 10" },
+          "revision": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val())" },
+          "tradeOpen": { ".validate": "newData.isBoolean()" },
+          "playerCount": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 20" },
+          "votedCount": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 20" },
+          "priceRappen": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1" },
+          "referencePriceRappen": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1" },
+          "availableShares": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+          "totalShares": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+          "updatedAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+          "currentEventId": { ".validate": "newData.isString() && newData.val().length <= 80" },
+          "currentEvent": { ".validate": "newData.hasChildren(['id', 'title', 'description', 'options'])" },
+          "players": {
+            "$playerId": {
+              ".validate": "newData.hasChildren(['id', 'displayName', 'connected', 'joinedAt', 'active']) && newData.child('id').val() === $playerId",
+              "id": { ".validate": "newData.isString()" },
+              "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+              "connected": { ".validate": "newData.isBoolean()" },
+              "joinedAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+              "active": { ".validate": "newData.isBoolean()" },
+              "authUid": { ".validate": "newData.isString() && newData.val().length >= 10" },
+              "$other": { ".validate": false }
+            }
+          },
+          "chart": { ".validate": "newData.hasChildren()" },
+          "transactions": { ".validate": "newData.hasChildren()" },
+          "roundResult": { ".validate": "newData.hasChildren()" },
+          "results": { ".validate": "newData.hasChildren()" },
+          "transitionAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+          "message": { ".validate": "newData.isString() && newData.val().length <= 500" },
+          "projection": { ".validate": "newData.hasChildren()" },
+          "$other": { ".validate": false }
+        },
+        "private": {
+          "host": {
+            ".read": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+            ".write": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid"
+          },
+          "players": {
+            "$playerId": {
+              ".read": "auth != null && (root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid || root.child('games').child($gameId).child('private/identities').child(auth.uid).val() === $playerId)",
+              ".write": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+              ".validate": "newData.hasChildren(['playerId', 'cashRappen', 'shares', 'tradingVolumeRappen', 'updatedAt']) && newData.child('playerId').val() === $playerId",
+              "playerId": { ".validate": "newData.isString()" },
+              "cashRappen": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+              "shares": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+              "tradingVolumeRappen": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+              "updatedAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+              "$other": { ".validate": false }
+            }
+          },
+          "votes": {
+            "$round": {
+              "$playerId": {
+                ".read": "auth != null && (root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid || root.child('games').child($gameId).child('private/identities').child(auth.uid).val() === $playerId)",
+                ".write": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+                ".validate": "newData.hasChildren(['optionId', 'updatedAt'])",
+                "optionId": { ".validate": "newData.isString() && newData.val().length <= 80" },
+                "updatedAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+                "$other": { ".validate": false }
+              }
+            }
+          },
+          "identities": {
+            "$uid": {
+              ".read": "auth != null && (auth.uid === $uid || root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid)",
+              ".write": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+            }
+          },
+          "recoveryCodes": {
+            ".read": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+            ".write": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+            "$playerId": {
+              ".read": "auth != null && (root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid || root.child('games').child($gameId).child('private/identities').child(auth.uid).val() === $playerId)",
+              ".validate": "newData.hasChildren(['playerId', 'authUid', 'code', 'createdAt']) && newData.child('playerId').val() === $playerId && newData.child('authUid').isString() && newData.child('authUid').val().length >= 10 && newData.child('code').isString() && newData.child('code').val().matches(/^[A-Z2-9]{8}$/) && newData.child('createdAt').isNumber() && newData.child('createdAt').val() % 1 === 0",
+              "playerId": { ".validate": "newData.isString() && newData.val() === $playerId" },
+              "authUid": { ".validate": "newData.isString() && newData.val().length >= 10" },
+              "code": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{8}$/)" },
+              "createdAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
+        },
+        "host": {
+          ".read": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+          ".write": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+          "lease": {
+            ".validate": "auth != null && newData.hasChildren(['ownerUid', 'token', 'epoch', 'expiresAt']) && newData.child('ownerUid').val() === auth.uid && (!data.exists() || newData.child('epoch').val() > data.child('epoch').val() || newData.child('token').val() === data.child('token').val())",
+            "ownerUid": { ".validate": "newData.isString()" },
+            "token": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{16,80}$/)" },
+            "epoch": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && (!data.exists() || newData.val() >= data.val())" },
+            "expiresAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+            "$other": { ".validate": false }
+          },
+          "processedRequests": {
+            "$requestId": {
+              ".validate": "newData.hasChildren(['accepted', 'processedAt', 'baseRevision', 'sequence'])",
+              "accepted": { ".validate": "newData.isBoolean()" },
+              "processedAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+              "baseRevision": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0" },
+              "sequence": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
+        },
+        "requests": {
+          ".read": "auth != null && root.child('games').child($gameId).child('meta/hostUid').val() === auth.uid",
+          ".indexOn": ["createdAt"],
+          "$requestId": {
+            ".read": "auth != null && data.child('playerUid').val() === auth.uid",
+            ".write": "auth != null && !data.exists() && newData.child('playerUid').val() === auth.uid && newData.child('status').val() === 'pending' && ((newData.child('type').val() === 'join' && newData.child('playerId').val() === auth.uid) || newData.child('type').val() === 'reassign' || root.child('games').child($gameId).child('private/identities').child(auth.uid).val() === newData.child('playerId').val())",
+            ".validate": "newData.hasChildren(['id', 'type', 'playerUid', 'playerId', 'createdAt', 'expiresAt', 'baseRevision', 'clientSequence', 'status', 'payload']) && newData.child('id').val() === $requestId && newData.child('type').val().matches(/^(join|buy|sell|vote|reassign)$/) && newData.child('playerUid').isString() && newData.child('playerId').isString() && newData.child('createdAt').isNumber() && newData.child('createdAt').val() % 1 === 0 && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() % 1 === 0 && newData.child('baseRevision').isNumber() && newData.child('baseRevision').val() % 1 === 0 && newData.child('baseRevision').val() >= 0 && newData.child('clientSequence').isNumber() && newData.child('clientSequence').val() % 1 === 0 && newData.child('clientSequence').val() >= 1 && ((!data.exists() && newData.child('createdAt').val() >= now - 30000 && newData.child('createdAt').val() <= now + 5000 && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 120000 && newData.child('status').val() === 'pending') || (data.exists() && newData.child('id').val() === data.child('id').val() && newData.child('type').val() === data.child('type').val() && newData.child('playerUid').val() === data.child('playerUid').val() && newData.child('playerId').val() === data.child('playerId').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('expiresAt').val() === data.child('expiresAt').val() && newData.child('baseRevision').val() === data.child('baseRevision').val() && newData.child('clientSequence').val() === data.child('clientSequence').val() && newData.child('status').val().matches(/^(pending|accepted|rejected)$/)))",
+            "id": { ".validate": "newData.isString()" },
+            "type": { ".validate": "newData.isString()" },
+            "playerUid": { ".validate": "newData.isString()" },
+            "playerId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+            "createdAt": { ".validate": "newData.isNumber()" },
+            "expiresAt": { ".validate": "newData.isNumber()" },
+            "baseRevision": { ".validate": "newData.isNumber()" },
+            "clientSequence": { ".validate": "newData.isNumber()" },
+            "status": { ".validate": "newData.isString()" },
+            "payload": {
+              ".validate": "(newData.parent().child('type').val() === 'join' && newData.hasChildren(['displayName'])) || ((newData.parent().child('type').val() === 'buy' || newData.parent().child('type').val() === 'sell') && newData.hasChildren(['quantity'])) || (newData.parent().child('type').val() === 'vote' && newData.hasChildren(['round', 'optionId'])) || (newData.parent().child('type').val() === 'reassign' && newData.hasChildren(['targetPlayerId', 'recoveryCode']))",
+              "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+              "quantity": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1" },
+              "round": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 10" },
+              "optionId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+              "targetPlayerId": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+              "recoveryCode": { ".validate": "newData.isString() && newData.val().length >= 6 && newData.val().length <= 128" },
+              "$other": { ".validate": false }
+            },
+            "processedAt": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+            "rejectionCode": { ".validate": "newData.isString() && newData.val().length <= 80" },
+            "$other": { ".validate": false }
+          }
+        },
+        "presence": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['authUid', 'connected', 'lastChanged']) && newData.child('authUid').val() === $uid",
+            "authUid": { ".validate": "newData.isString()" },
+            "connected": { ".validate": "newData.isBoolean()" },
+            "lastChanged": { ".validate": "newData.isNumber() && newData.val() % 1 === 0" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

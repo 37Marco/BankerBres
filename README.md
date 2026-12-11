@@ -1,6 +1,6 @@
 # BankerBres
 
-BankerBres ist ein deutschsprachiges Multiplayer-Börsenspiel für einen Bierabend. Ein Laptop übernimmt als autoritativer Host die Spiellogik und zeigt das Börsenterminal auf dem Beamer. Die Teilnehmenden treten mit ihren Smartphones anonym über Firebase bei, handeln Aktien der fiktiven Brauerei und stimmen über zehn Unternehmensentscheide ab.
+BankerBres ist ein deutschsprachiges Multiplayer-Börsenspiel für beliebige Unternehmen und Marken. Ein Laptop übernimmt als autoritativer Host die Spiellogik und zeigt das Börsenterminal auf dem Beamer. Die Teilnehmenden treten mit ihren Smartphones anonym über Firebase bei, handeln Aktien eines fiktiven Unternehmens und stimmen über zehn Entscheidungen ab.
 
 Die Anwendung benötigt im Betrieb keinen eigenen Server: Die statischen Dateien liegen auf GitHub Pages, Firebase Anonymous Authentication verwaltet die Sitzungen und die Firebase Realtime Database synchronisiert und speichert die Partie. Der lokale Demo-Modus funktioniert auch ohne Firebase-Konfiguration und schreibt keine Produktionsdaten.
 
@@ -21,7 +21,7 @@ Short Selling, Kredite, negative Kontostände und Bruchteile von Aktien sind aus
 
 | Bereich | Aufgabe |
 | --- | --- |
-| `src/config/` | Bier-, Spiel- und Ereigniskonfiguration |
+| `src/config/` | Unternehmens-, Spiel- und Ereigniskonfiguration |
 | `src/domain/` | Deterministische Spiellogik, Event Engine, Trading-Kurve und Rangliste |
 | `src/firebase/` | Firebase-Initialisierung, Repository, Request-Warteschlange und Host-Lease |
 | `src/app/` | Hash-Routing, Live-Projektionen und Host-/Spieler-Integration |
@@ -190,17 +190,11 @@ Playwright startet Build und Preview selbst. Die E2E-Smoke-Tests verwenden den l
 
 Smartphones dürfen gesperrt oder kurz offline sein. Firebase Auth verwendet lokale Persistenz; bei Rückkehr im selben Browser wird das Depot automatisch zugeordnet. Beim Beitritt wird zusätzlich ein Wiederherstellungscode mit Spieler-ID angezeigt. Diese Angaben vertraulich aufbewahren: Mit ihnen kann das Depot nach Verlust der Browser-Sitzung neu zugeordnet werden, wobei der Code rotiert.
 
-## Bier und Branding anpassen
+## Unternehmen und Branding anpassen
 
-Alle inhaltlichen Bierdaten liegen zentral in [`src/config/beer.ts`](src/config/beer.ts):
+Beim Erstellen einer Partie werden Markenname, Unternehmensname, Ticker, Herkunft, Beschreibung und Geschichte direkt im Konfigurator erfasst. Zehn Branchen stehen zur Wahl; jede setzt automatisch ein passendes SVG aus `public/industry-icons/`. Eigene Logo- und Produktbild-URLs können diese Auswahl ersetzen.
 
-- Bier- und Brauereiname, Ticker, Herkunft und Gründungsjahr
-- Alkoholgehalt, Stil und Flaschengrösse
-- Geschichte, Beschreibung und Fakten
-- Markenfarben
-- Pfade zu Logo und Produktbild
-
-Die mitgelieferten Platzhalter liegen in `public/beer-logo.svg` und `public/beer-bottle.svg`. Diese Dateien können direkt ersetzt werden, solange Namen und Pfade gleich bleiben. Alternativ neue Dateien unter `public/` ablegen und `logoUrl` beziehungsweise `productImageUrl` anpassen. Relative Pfade wie `./mein-logo.svg` beibehalten, damit GitHub Pages unter `/BankerBres/` funktioniert.
+Eine fertige Konfiguration kann lokal im Browser gespeichert und später wieder geladen werden. Die Partie erhält eine vollständige Kopie der gewählten Inhalte, sodass Host-Neuladen und Spielergeräte dieselbe Marke anzeigen. Die mitgelieferte Nexora-Konfiguration ist vollständig fiktiv.
 
 Nach Änderungen immer `npm run typecheck`, `npm test` und `npm run build` ausführen.
 
@@ -208,7 +202,7 @@ Nach Änderungen immer `npm run typecheck`, `npm test` und `npm run build` ausf�
 
 Grundwerte stehen in [`src/config/game.ts`](src/config/game.ts), unter anderem Startkurs in Rappen, Startaktien, Rundenzahl, Ergebnisdauer, Handelseinfluss sowie minimale und maximale Spielerzahl. Verschiedene Teile der Anwendung und Security Rules setzen derzeit genau zehn Runden voraus; eine Änderung der Rundenzahl verlangt deshalb auch angepasste Regeln und Tests.
 
-Die Ereignisbibliothek liegt in [`src/config/events.ts`](src/config/events.ts). Ein Ereignis braucht:
+Die neutrale Beispielbibliothek liegt in [`src/config/businessEvents.ts`](src/config/businessEvents.ts). Alternativ kann im Konfigurator ein eigener JSON-Katalog eingefügt werden. Ein Ereignis braucht:
 
 - eine eindeutige `id`, Titel und Beschreibung
 - zwei bis vier Optionen mit eindeutigen IDs
@@ -217,7 +211,7 @@ Die Ereignisbibliothek liegt in [`src/config/events.ts`](src/config/events.ts). 
 - einen prozentualen Kurseffekt
 - optional Flags, Voraussetzungen und Folgeereignis-IDs
 
-Texte dürfen `{beerName}`, `{breweryName}`, `{playerName}`, `{otherPlayerName}`, `{origin}` und `{alcoholContent}` verwenden. Folgeereignisse sollten über eindeutige Flags freigeschaltet werden. Es muss genau ein Ereignis mit `finalOnly: true` geben und dessen ID muss `FINAL_EVENT_ID` entsprechen. Die Ereignis- und Simulationssuite prüft unter anderem IDs, Wahrscheinlichkeiten, Platzhalter, Verzweigungen, zehn eindeutige Runden und Sackgassen:
+Texte dürfen `{brandName}`, `{companyName}`, `{industry}`, `{playerName}`, `{otherPlayerName}` und `{origin}` verwenden. Die alten Platzhalter `{beerName}` und `{breweryName}` bleiben für vorhandene Kataloge kompatibel. Genau ein Ereignis muss `finalOnly: true` besitzen. Die Ereignis- und Simulationssuite prüft unter anderem IDs, Wahrscheinlichkeiten, zehn eindeutige Runden und Sackgassen:
 
 ```powershell
 npm test -- tests/domain/events.test.ts tests/domain/simulations.test.ts

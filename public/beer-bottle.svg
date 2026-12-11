@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 720" role="img" aria-labelledby="title desc">
+  <title id="title">Zbier Lager Bierflasche</title><desc id="desc">Stilisierte dunkle Zbier-Flasche mit bernsteinfarbener Etikette</desc>
+  <path d="M125 24h70v88c0 27 19 51 31 70 17 27 26 55 26 87v382c0 28-22 49-50 49h-84c-28 0-50-21-50-49V269c0-32 9-60 26-87 12-19 31-43 31-70Z" fill="#263c32" stroke="#587363" stroke-width="6"/>
+  <path d="M120 56h80v44h-80z" fill="#d99f36"/>
+  <rect x="84" y="285" width="152" height="232" fill="#e8b34e"/>
+  <rect x="97" y="298" width="126" height="206" fill="#121a1e"/>
+  <path d="M160 320 204 345v48l-44 25-44-25v-48Z" fill="none" stroke="#e6ab40" stroke-width="4"/>
+  <text x="160" y="371" text-anchor="middle" fill="#e6ab40" font-family="Arial, sans-serif" font-weight="700" font-size="33">ZB</text>
+  <text x="160" y="446" text-anchor="middle" fill="#f2f0e9" font-family="Arial, sans-serif" font-weight="700" font-size="17" letter-spacing="3">ZBIER</text>
+  <text x="160" y="475" text-anchor="middle" fill="#8f9da5" font-family="Arial, sans-serif" font-size="12">33 CL · 5.2 % VOL.</text>
+  <path d="M91 602h138" stroke="#ffffff" stroke-opacity=".12" stroke-width="3"/>
+</svg>

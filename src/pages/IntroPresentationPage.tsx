@@ -1,0 +1,49 @@
+import { BrandMark } from '../components/BrandMark';
+import type { BrandInfo } from '../components/ui-types';
+import '../styles/bankerbres.css';
+
+export interface IntroSlide {
+  id: string;
+  eyebrow: string;
+  title: string;
+  text: string;
+  facts?: Array<{ label: string; value: string }>;
+  imageUrl?: string;
+  kind?: 'story' | 'tutorial';
+}
+
+export interface IntroPresentationPageProps {
+  brand: BrandInfo;
+  slides: IntroSlide[];
+  activeIndex: number;
+  secondsRemaining: number;
+  onSkip: () => void;
+}
+
+export function IntroPresentationPage({ brand, slides, activeIndex, secondsRemaining, onSkip }: IntroPresentationPageProps) {
+  const slide = slides[activeIndex] ?? slides[0];
+  if (!slide) return null;
+  const progress = ((activeIndex + 1) / Math.max(slides.length, 1)) * 100;
+  return (
+    <main className="intro-page">
+      <header><BrandMark brand={brand} /><button type="button" onClick={onSkip}>Einführung überspringen</button></header>
+      <section className="intro-slide" key={slide.id}>
+        <div className="intro-slide__copy"><p className="section-kicker">{slide.eyebrow}</p><h1>{slide.title}</h1><p>{slide.text}</p>
+          {slide.facts && <dl>{slide.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
+        </div>
+        {slide.kind === 'tutorial' ? (
+          <div className="intro-tutorial" aria-label="Vorschau der Handy-Steuerung">
+            <div className="intro-phone">
+              <div><small>GESAMTVERMÖGEN</small><strong>CHF 1’000’000</strong><span>Bargeld · Aktien</span></div>
+              <nav><b>HANDELN</b><b>ABSTIMMEN</b></nav>
+              <section><span>A</span><strong>Mutige Antwort wählen</strong></section>
+              <section><span>B</span><strong>Oder doch Plan B</strong></section>
+            </div>
+            <div className="intro-tutorial__notes"><p><strong>1 · HANDELN</strong><span>Kaufen oder verkaufen, bevor der Kurs reagiert.</span></p><p><strong>2 · ABSTIMMEN</strong><span>Eine geheime Stimme pro Person. A oder B antippen.</span></p></div>
+          </div>
+        ) : <div className="intro-slide__visual"><span className="intro-slide__ticker">{brand.ticker}</span><img src={slide.imageUrl ?? brand.productImageUrl ?? '/industry-icons/general.svg'} alt={brand.beerName} /></div>}
+      </section>
+      <footer><div className="intro-progress" role="progressbar" aria-label="Fortschritt der Einführung" aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={activeIndex + 1}><span style={{ width: `${progress}%` }} /></div><span>{String(activeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span><span>Nächster Abschnitt in {secondsRemaining} s</span></footer>
+    </main>
+  );
+}
