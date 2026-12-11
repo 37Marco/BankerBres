@@ -27,7 +27,7 @@ export function HostDecisionPage({ brand, market, event, round, totalRounds, vot
       <header>
         <BrandMark brand={brand} />
         <div className="host-decision__price"><small>AKTUELLER KURS</small><strong>{formatCurrency(market.price, 2)}</strong><span className={market.changePercent >= 0 ? 'positive' : 'negative'}>{formatPercent(market.changePercent)}</span></div>
-        <div className="host-decision__round"><small>RUNDE</small><strong>{String(round).padStart(2, '0')}</strong><span>/ {String(totalRounds).padStart(2, '0')}</span></div>
+        <div className="host-decision__round"><small>RUNDE</small><strong>{round}<span>/{totalRounds}</span></strong></div>
         <HostMenu {...hostMenu} />
       </header>
       <div className="host-decision__status"><ConnectionStatus state={connection} /><span>{connectedPlayers} / {playerCount} Geräte online</span><span>Handel bleibt geöffnet</span></div>

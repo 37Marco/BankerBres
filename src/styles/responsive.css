@@ -23,6 +23,13 @@
   .join-strip input { grid-column: 2; }
   .join-strip button { grid-column: 3; }
   .landing-footer { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .intro-page { padding-left: 14px; padding-right: 14px; }
+  .host-audio-controls button { min-width: 38px; padding: 0; justify-content: center; }
+  .host-audio-controls button span { display: none; }
+  .intro-actions { gap: 5px; }
+  .intro-page > header .intro-actions > button:last-child { font-size: .56rem; padding: 8px; }
+  .host-lobby__header > div { gap: 7px; }
+  .host-lobby__header .connection-status { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

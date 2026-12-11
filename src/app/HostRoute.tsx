@@ -45,7 +45,9 @@ import type { LivePublicState } from './liveTypes';
 import { clearStoredSession, writeStoredSession } from './session';
 import { takePendingGameContent } from './gameContent';
 import { playGameSound } from './sound';
+import { cancelNarration, decisionNarration, resultNarration, speakNarration } from './narration';
 import { upsertHostGameSummary } from './hostLibrary';
+import { setBackgroundMusicDucked, setBackgroundMusicMode, startBackgroundMusic, stopBackgroundMusic, type BackgroundMusicMode } from './backgroundMusic';
 import {
   brandViewForContent,
   introSlidesForContent,
@@ -60,6 +62,16 @@ import {
 } from './viewModels';
 
 const jsonValue = (value: unknown): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue;
+
+function musicModeForState(state: GameState | null): BackgroundMusicMode {
+  if (state === null) return 'lobby';
+  if (state.phase === 'introduction') return 'intro';
+  if (state.phase === 'decision') return 'decision';
+  if (state.phase === 'paused') return 'paused';
+  if (state.phase === 'finished') return 'off';
+  const resolution = currentRound(state).resolution;
+  return resolution !== null && resolution.priceAfterCents < resolution.priceBeforeCents ? 'result-negative' : 'result-positive';
+}
 
 function normalisePublic(value: LivePublicState): LivePublicState {
   return {
@@ -138,6 +150,7 @@ export function HostRoute() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [narrationEnabled, setNarrationEnabled] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(0);
   const [gameContent, setGameContent] = useState<GameContent>(() => takePendingGameContent() ?? defaultGameContent);
   const gameContentRef = useRef(gameContent);
@@ -148,6 +161,7 @@ export function HostRoute() {
   const processorRef = useRef<OrderedRequestProcessor | null>(null);
   const freshGamePromiseRef = useRef<Promise<{ lease: HostLease; publicState: LivePublicState }> | null>(null);
   const lastSoundCueRef = useRef('');
+  const lastNarrationCueRef = useRef('');
 
   const applyLocal = useCallback((nextGame: GameState, nextPublic: LivePublicState) => {
     gameRef.current = nextGame;
@@ -463,6 +477,29 @@ export function HostRoute() {
     window.location.reload();
   };
 
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((current) => {
+      const next = !current;
+      if (next) {
+        playGameSound('enabled');
+        startBackgroundMusic(musicModeForState(gameRef.current));
+      } else stopBackgroundMusic();
+      return next;
+    });
+  }, []);
+
+  const toggleNarration = useCallback(() => {
+    setNarrationEnabled((current) => {
+      const next = !current;
+      if (next) {
+        lastNarrationCueRef.current = '';
+        speakNarration('Vorlesen ist eingeschaltet.');
+      }
+      else cancelNarration();
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     if (!soundEnabled || gameState === null || gameState.phase === 'introduction' || gameState.phase === 'finished') return;
     const round = currentRound(gameState);
@@ -472,6 +509,33 @@ export function HostRoute() {
     if (gameState.phase === 'decision') playGameSound('new-event');
     if (gameState.phase === 'result' && round.resolution) playGameSound(round.resolution.priceAfterCents >= round.resolution.priceBeforeCents ? 'positive' : 'negative');
   }, [gameState, soundEnabled]);
+
+  useEffect(() => {
+    if (!soundEnabled) return;
+    setBackgroundMusicMode(musicModeForState(gameState));
+  }, [gameState, soundEnabled]);
+
+  useEffect(() => setBackgroundMusicDucked(narrationEnabled), [narrationEnabled]);
+
+  useEffect(() => {
+    if (!narrationEnabled || gameState === null) {
+      if (!narrationEnabled) cancelNarration();
+      return;
+    }
+    if (gameState.phase === 'introduction') return;
+    if (gameState.phase !== 'decision' && gameState.phase !== 'result') {
+      cancelNarration();
+      return;
+    }
+    const round = currentRound(gameState);
+    const cue = `${gameState.phase}:${round.number}`;
+    if (lastNarrationCueRef.current === cue) return;
+    lastNarrationCueRef.current = cue;
+    if (gameState.phase === 'decision') speakNarration(decisionNarration(toEventView(gameState), round.number, gameConfig.rounds));
+    else speakNarration(resultNarration(toRoundResultView(gameState)));
+  }, [gameState, narrationEnabled]);
+
+  useEffect(() => () => { cancelNarration(); stopBackgroundMusic(); }, []);
 
   if (error !== null) return <ErrorScreen message={error} onRetry={() => window.location.reload()} />;
   if (repository === null || lease === null || publicState === null) return <LoadingScreen message={startupMessage} />;
@@ -501,6 +565,10 @@ export function HostRoute() {
         onRemovePlayer={(playerId) => { void removeLobbyPlayer(playerId); }}
         onStart={() => { void startGame(); }}
         onFullscreen={requestAppFullscreen}
+        soundEnabled={soundEnabled}
+        narrationEnabled={narrationEnabled}
+        onToggleSound={toggleSound}
+        onToggleNarration={toggleNarration}
       />
     );
   }
@@ -509,7 +577,7 @@ export function HostRoute() {
     const totalIntroSeconds = activeIntroSlides.length * 8;
     const elapsed = Math.max(0, totalIntroSeconds - secondsRemaining);
     const activeIndex = Math.min(activeIntroSlides.length - 1, Math.floor(elapsed / 8));
-    return <IntroPresentationPage brand={activeBrand} slides={activeIntroSlides} activeIndex={activeIndex} secondsRemaining={secondsRemaining} onSkip={skipIntroduction} />;
+    return <IntroPresentationPage brand={activeBrand} slides={activeIntroSlides} activeIndex={activeIndex} secondsRemaining={secondsRemaining} onSkip={skipIntroduction} soundEnabled={soundEnabled} narrationEnabled={narrationEnabled} onToggleSound={toggleSound} onToggleNarration={toggleNarration} />;
   }
   const chart = toChartView(gameState);
   if (gameState.phase === 'finished') {
@@ -527,9 +595,11 @@ export function HostRoute() {
         hostMenu={{
           paused: false,
           soundEnabled,
+          narrationEnabled,
           canCloseVote: false,
           onTogglePause: togglePause,
-          onToggleSound: () => setSoundEnabled((value) => { const next = !value; if (next) playGameSound('enabled'); return next; }),
+          onToggleSound: toggleSound,
+          onToggleNarration: toggleNarration,
           onFullscreen: requestAppFullscreen,
           onReset: resetGame,
           onNewGame: newGame,
@@ -542,9 +612,11 @@ export function HostRoute() {
   const gameplayMenu = {
     paused: gameState.phase === 'paused',
     soundEnabled,
+    narrationEnabled,
     canCloseVote: gameState.phase === 'decision' && votesCast(gameState) > 0,
     onTogglePause: togglePause,
-    onToggleSound: () => setSoundEnabled((value) => { const next = !value; if (next) playGameSound('enabled'); return next; }),
+    onToggleSound: toggleSound,
+    onToggleNarration: toggleNarration,
     onFullscreen: requestAppFullscreen,
     onCloseVote: closeVote,
     onManagePlayers: toggleAbsentPlayer,

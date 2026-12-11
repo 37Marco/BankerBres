@@ -71,6 +71,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
 .brand-mark__copy strong { font-size: .95rem; letter-spacing: -.02em; }
 .brand-mark__copy small { color: var(--muted); font: 500 .58rem/1.2 "IBM Plex Mono", monospace; letter-spacing: .08em; max-width: min(42vw, 360px); overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .brand-mark--compact .brand-mark__copy strong { font-size: .86rem; }
+.host-audio-controls { align-items: center; display: flex; gap: 7px; }.host-audio-controls button { align-items: center; background: transparent; border: 1px solid var(--line); color: var(--muted); cursor: pointer; display: flex; font: .56rem "IBM Plex Mono", monospace; gap: 6px; min-height: 38px; padding: 0 10px; }.host-audio-controls button svg { height: 15px; width: 15px; }.host-audio-controls button.active { background: #211c12; border-color: var(--amber); color: var(--amber-bright); }.intro-actions { align-items: center; display: flex; gap: 8px; }.intro-page > header .intro-actions > button { min-height: 38px; }.intro-page > header .host-audio-controls button { padding: 0 10px; }
 .connection { align-items: center; color: var(--muted); display: inline-flex; font: 500 .66rem/1 "IBM Plex Mono", monospace; gap: 7px; text-transform: uppercase; }
 .connection__icon { height: 15px; width: 15px; }
 .connection::before { background: currentColor; border-radius: 50%; content: ''; height: 6px; width: 6px; }

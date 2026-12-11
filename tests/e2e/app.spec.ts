@@ -33,6 +33,10 @@ test('Demo wechselt von der Einführung in den Entscheidungsbildschirm', async (
   await page.goto('./#/demo');
 
   await expect(page.getByRole('button', { name: 'Einführung überspringen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sound aus' }).click();
+  await expect(page.getByRole('button', { name: 'Sound an' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Vorlesen aus' }).click();
+  await expect(page.getByRole('button', { name: 'Vorlesen an' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Einführung überspringen' }).click();
 
   await expect(page.getByText('JETZT ENTSCHEIDET IHR')).toBeVisible();
@@ -40,6 +44,7 @@ test('Demo wechselt von der Einführung in den Entscheidungsbildschirm', async (
   await expect(page.getByRole('button', { name: 'Abstimmung auswerten' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Host' }).click();
+  await expect(page.getByRole('button', { name: 'Vorlesen ausschalten' })).toBeVisible();
   await page.getByRole('button', { name: 'Spiel pausieren' }).click();
   await expect(page.locator('.pause-overlay')).toContainText('MARKT PAUSIERT');
 

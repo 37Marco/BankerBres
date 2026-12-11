@@ -37,7 +37,7 @@ export function DesktopHostTerminal({ brand, market, chartPoints, round, totalRo
           <div><dt>Unternehmenswert</dt><dd>{formatCurrency(market.marketValue)}</dd></div>
           <div><dt>Verfügbar</dt><dd>{formatNumber(market.availableShares)} <small>Aktien</small></dd></div>
         </dl>
-        <div className="round-badge"><small>RUNDE</small><strong>{String(round).padStart(2, '0')}</strong><span>/ {String(totalRounds).padStart(2, '0')}</span></div>
+        <div className="round-badge"><small>RUNDE</small><strong>{round}<span>/{totalRounds}</span></strong></div>
         <HostMenu {...hostMenu} />
       </header>
       <div className="terminal-statusbar"><ConnectionStatus state={connection} /><span>{connectedPlayers} / {playerCount} Geräte online</span><span className={market.isOpen ? 'market-open' : 'market-closed'}>Handel {market.isOpen ? 'geöffnet' : 'geschlossen'}</span><span className="terminal-clock">{new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })} CET</span></div>

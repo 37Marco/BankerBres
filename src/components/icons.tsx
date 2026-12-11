@@ -18,4 +18,5 @@ export const PauseIcon = (props: IconProps) => <Icon {...props}><path d="M8 5v14
 export const PlayIcon = (props: IconProps) => <Icon {...props}><path d="m8 5 11 7-11 7Z" /></Icon>;
 export const SignalIcon = (props: IconProps) => <Icon {...props}><path d="M5 16.5a10 10 0 0 1 14 0M8.5 13a5 5 0 0 1 7 0M12 19h.01" /></Icon>;
 export const SoundIcon = (props: IconProps) => <Icon {...props}><path d="M11 5 6 9H3v6h3l5 4Z" /><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12" /></Icon>;
+export const SpeechIcon = (props: IconProps) => <Icon {...props}><path d="M4 5h16v11H9l-5 4V5Z" /><path d="M8 9h8M8 12h5" /></Icon>;
 export const CloseIcon = (props: IconProps) => <Icon {...props}><path d="m6 6 12 12M18 6 6 18" /></Icon>;

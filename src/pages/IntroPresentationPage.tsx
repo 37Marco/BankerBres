@@ -1,5 +1,9 @@
+import { useEffect, useRef } from 'react';
 import { BrandMark } from '../components/BrandMark';
+import { HostAudioControls } from '../components/HostAudioControls';
 import type { BrandInfo } from '../components/ui-types';
+import { cancelNarration, speakNarration } from '../app/narration';
+import { playGameSound } from '../app/sound';
 import '../styles/bankerbres.css';
 
 export interface IntroSlide {
@@ -18,15 +22,30 @@ export interface IntroPresentationPageProps {
   activeIndex: number;
   secondsRemaining: number;
   onSkip: () => void;
+  soundEnabled: boolean;
+  narrationEnabled: boolean;
+  onToggleSound: () => void;
+  onToggleNarration: () => void;
 }
 
-export function IntroPresentationPage({ brand, slides, activeIndex, secondsRemaining, onSkip }: IntroPresentationPageProps) {
+export function IntroPresentationPage({ brand, slides, activeIndex, secondsRemaining, onSkip, soundEnabled, narrationEnabled, onToggleSound, onToggleNarration }: IntroPresentationPageProps) {
   const slide = slides[activeIndex] ?? slides[0];
+  const previousSlideId = useRef(slide?.id);
+  useEffect(() => {
+    if (!slide || !narrationEnabled) return;
+    speakNarration(`${slide.title}. ${slide.text}`);
+    return () => cancelNarration();
+  }, [narrationEnabled, slide?.id, slide?.text, slide?.title]);
+  useEffect(() => {
+    if (!slide) return;
+    if (soundEnabled && previousSlideId.current !== undefined && previousSlideId.current !== slide.id) playGameSound('new-event');
+    previousSlideId.current = slide.id;
+  }, [soundEnabled, slide?.id]);
   if (!slide) return null;
   const progress = ((activeIndex + 1) / Math.max(slides.length, 1)) * 100;
   return (
     <main className="intro-page">
-      <header><BrandMark brand={brand} /><button type="button" onClick={onSkip}>Einführung überspringen</button></header>
+      <header><BrandMark brand={brand} /><div className="intro-actions"><HostAudioControls soundEnabled={soundEnabled} narrationEnabled={narrationEnabled} onToggleSound={onToggleSound} onToggleNarration={onToggleNarration}/><button type="button" onClick={onSkip}>Einführung überspringen</button></div></header>
       <section className="intro-slide" key={slide.id}>
         <div className="intro-slide__copy"><p className="section-kicker">{slide.eyebrow}</p><h1>{slide.title}</h1><p>{slide.text}</p>
           {slide.facts && <dl>{slide.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}

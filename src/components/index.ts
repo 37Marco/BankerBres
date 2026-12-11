@@ -3,6 +3,7 @@ export * from './ConnectionStatus';
 export * from './EventPanel';
 export * from './FullscreenButton';
 export * from './HostMenu';
+export * from './HostAudioControls';
 export * from './MarketChart';
 export * from './NewsTicker';
 export * from './OfflineBanner';
