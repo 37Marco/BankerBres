@@ -87,7 +87,7 @@ export function createInitialGameState(
     availableShares: 0,
     tradingImpact: config.tradingImpact,
     marketRevision: 0,
-    marketOpen: true,
+    marketOpen: false,
     rounds: [],
     usedEventIds: [],
     pendingFollowUpEventIds: [],
@@ -111,7 +111,7 @@ export function createInitialGameState(
 
 export function finishIntroduction(state: GameState, now = Date.now()): GameState {
   if (state.phase !== 'introduction') throw new DomainError('INVALID_PHASE', 'Die Einführung ist nicht aktiv.');
-  return { ...state, phase: 'decision', updatedAt: now };
+  return { ...state, phase: 'decision', marketOpen: false, updatedAt: now };
 }
 
 export function currentRound(state: GameState): GameRound {
@@ -154,8 +154,8 @@ export function processOrder(state: GameState, request: OrderRequest, now = Date
     return { state, trade: existing, duplicate: true };
   }
   if (request.id.trim().length === 0) throw new DomainError('INVALID_ORDER_ID', 'Die Order-ID darf nicht leer sein.');
-  if (!state.marketOpen) throw new DomainError('MARKET_CLOSED', 'Der Handel ist geschlossen.');
   if (state.phase === 'paused') throw new DomainError('GAME_PAUSED', 'Während der Pause ist der Handel gesperrt.');
+  if (!state.marketOpen || state.phase !== 'result') throw new DomainError('MARKET_CLOSED', 'Handeln ist nur im zehnsekündigen Handelsfenster nach einem Ergebnis möglich.');
   if (request.expectedMarketRevision !== undefined && request.expectedMarketRevision !== state.marketRevision) {
     throw new DomainError('STALE_ORDER', 'Der Markt hat sich seit der Bestätigung verändert.');
   }
@@ -296,35 +296,38 @@ export function closeVoting(state: GameState, closedEarly = true, now = Date.now
     ...state.pendingFollowUpEventIds,
     ...(result.consequence.followUpEventIds ?? []),
   ].filter((id, index, all) => !state.usedEventIds.includes(id) && all.indexOf(id) === index);
-  const finalRound = round.number === gameConfig.rounds;
   let next: GameState = {
     ...state,
     random,
-    phase: finalRound ? 'finished' : 'result',
+    phase: 'result',
     fundamentalPriceCents: fundamentalAfterCents,
     currentPriceCents: priceAfterCents,
     marketRevision: state.marketRevision + 1,
-    marketOpen: !finalRound,
+    marketOpen: true,
     rounds: updateCurrentRound(state, resolvedRound),
     flags: { ...state.flags, ...(result.consequence.setFlags ?? {}) },
     pendingFollowUpEventIds,
     chart: [...state.chart, { id: `decision-${round.number}`, at: now, priceCents: priceAfterCents, kind: 'decision', roundNumber: round.number }],
     updatedAt: now,
   };
-  if (finalRound) next = { ...next, finalResults: calculateFinalResults(next, now) };
   assertShareInvariant(next);
   return next;
 }
 
 export function advanceToNextRound(state: GameState, now = Date.now()): GameState {
   if (state.phase !== 'result') throw new DomainError('INVALID_PHASE', 'Die nächste Runde kann nur nach einem Resultat beginnen.');
-  if (state.rounds.length >= gameConfig.rounds) throw new DomainError('NO_MORE_ROUNDS', 'Die letzte Runde ist abgeschlossen.');
+  if (state.rounds.length >= gameConfig.rounds) {
+    const finished = { ...state, phase: 'finished' as const, marketOpen: false, finalResults: calculateFinalResults(state, now), updatedAt: now };
+    assertShareInvariant(finished);
+    return finished;
+  }
   const selected = selectNextRound(state);
   const resetPlayers = Object.fromEntries(Object.entries(state.players).map(([id, player]) => [id, { ...player, suspendedFromVoting: false }]));
   return {
     ...state,
     random: selected.random,
     phase: 'decision',
+    marketOpen: false,
     players: resetPlayers,
     rounds: [...state.rounds, selected.round],
     usedEventIds: [...state.usedEventIds, selected.round.eventId],

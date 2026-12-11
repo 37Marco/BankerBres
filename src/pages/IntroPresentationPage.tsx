@@ -54,11 +54,11 @@ export function IntroPresentationPage({ brand, slides, activeIndex, secondsRemai
           <div className="intro-tutorial" aria-label="Vorschau der Handy-Steuerung">
             <div className="intro-phone">
               <div><small>GESAMTVERMÖGEN</small><strong>CHF 1’000’000</strong><span>Bargeld · Aktien</span></div>
-              <nav><b>HANDELN</b><b>ABSTIMMEN</b></nav>
+              <nav><b>1 · ABSTIMMEN</b><b>2 · 10 S HANDELN</b></nav>
               <section><span>A</span><strong>Mutige Antwort wählen</strong></section>
               <section><span>B</span><strong>Oder doch Plan B</strong></section>
             </div>
-            <div className="intro-tutorial__notes"><p><strong>1 · HANDELN</strong><span>Kaufen oder verkaufen, bevor der Kurs reagiert.</span></p><p><strong>2 · ABSTIMMEN</strong><span>Eine geheime Stimme pro Person. A oder B antippen.</span></p></div>
+            <div className="intro-tutorial__notes"><p><strong>1 · ABSTIMMEN</strong><span>Während der Entscheidung erscheint automatisch A oder B. Handeln ist jetzt gesperrt.</span></p><p><strong>2 · ERGEBNIS & HANDEL</strong><span>Danach siehst du das Ergebnis und hast genau zehn Sekunden zum Kaufen oder Verkaufen.</span></p></div>
           </div>
         ) : <div className="intro-slide__visual"><span className="intro-slide__ticker">{brand.ticker}</span><img src={slide.imageUrl ?? brand.productImageUrl ?? '/industry-icons/general.svg'} alt={brand.beerName} /></div>}
       </section>

@@ -30,7 +30,7 @@ export function HostDecisionPage({ brand, market, event, round, totalRounds, vot
         <div className="host-decision__round"><small>RUNDE</small><strong>{round}<span>/{totalRounds}</span></strong></div>
         <HostMenu {...hostMenu} />
       </header>
-      <div className="host-decision__status"><ConnectionStatus state={connection} /><span>{connectedPlayers} / {playerCount} Geräte online</span><span>Handel bleibt geöffnet</span></div>
+      <div className="host-decision__status"><ConnectionStatus state={connection} /><span>{connectedPlayers} / {playerCount} Geräte online</span><span>Handel pausiert · jetzt abstimmen</span></div>
       <section className="host-decision__story">
         <p className="section-kicker">JETZT ENTSCHEIDET IHR</p>
         <h1>{event.title}</h1>

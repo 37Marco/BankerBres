@@ -50,7 +50,9 @@ export function brandViewForContent(content: GameContent): BrandInfo {
 }
 
 export function introSlidesForContent(content: GameContent): IntroSlide[] {
-  return content.introSlides.map((slide) => ({ ...slide, imageUrl: content.brand.productImageUrl }));
+  return content.introSlides.map((slide) => slide.kind === 'tutorial'
+    ? { ...slide, title: 'Die passende Ansicht erscheint automatisch.', text: 'Zuerst musst du A oder B wählen. Nach dem Ergebnis hast du zehn Sekunden Zeit, Aktien zu kaufen oder zu verkaufen. Tabs brauchst du keine.', imageUrl: content.brand.productImageUrl }
+    : { ...slide, imageUrl: content.brand.productImageUrl });
 }
 
 export function tickerItemsForContent(content: GameContent): string[] {
@@ -95,7 +97,7 @@ export const legacyBeerIntroSlides: IntroSlide[] = [
     id: 'rules',
     eyebrow: 'DER MARKT',
     title: 'Handeln. Diskutieren. Entscheiden.',
-    text: 'Der Handel bleibt während aller zehn Entscheidungen offen. Jede Person hat genau eine geheime Stimme – ganz unabhängig davon, wie viele Aktien sie noch hält.',
+    text: 'Während der Entscheidung ist der Handel gesperrt. Nach dem Ergebnis öffnet sich für genau zehn Sekunden das Handelsfenster.',
   },
   {
     id: 'goal',
@@ -107,8 +109,8 @@ export const legacyBeerIntroSlides: IntroSlide[] = [
     id: 'tutorial',
     kind: 'tutorial',
     eyebrow: 'SO SPIELST DU AUF DEM HANDY',
-    title: 'Zwei Tabs. Mehr brauchst du nicht.',
-    text: 'Unter Handeln bewegst du Aktien und Bargeld. Unter Abstimmen wählst du A oder B. Schau beim Entscheiden zum Host-Bildschirm – dort läuft die ganze Geschichte.',
+    title: 'Die passende Ansicht erscheint automatisch.',
+    text: 'Zuerst musst du A oder B wählen. Nach dem Ergebnis hast du zehn Sekunden Zeit, Aktien zu kaufen oder zu verkaufen. Tabs brauchst du keine.',
   },
 ];
 

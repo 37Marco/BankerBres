@@ -13,7 +13,15 @@ function play(seed: number, playerCount: number): GameState {
   const players = Array.from({ length: playerCount }, (_, index) => ({ id: `p${index}`, name: `Spieler ${index}` }));
   let state = finishIntroduction(createInitialGameState(`SIM-${seed}`, players, seed, seed), seed + 1);
   while (state.phase !== 'finished') {
-    // Erzeugt Marktbestand und belastet die Invariante in jeder Runde.
+    const round = state.rounds[state.rounds.length - 1];
+    if (round === undefined) throw new Error('Keine Runde.');
+    for (let index = 0; index < state.playerOrder.length; index += 1) {
+      const playerId = state.playerOrder[index];
+      const option = round.event.options[(seed + index + round.number) % round.event.options.length];
+      if (playerId === undefined || option === undefined) throw new Error('Simulationsdaten fehlen.');
+      state = castVote(state, playerId, option.id, seed + round.number);
+    }
+    // Erst nach dem Ergebnis ist das zehnsekündige Handelsfenster geöffnet.
     const sellerId = state.playerOrder[state.rounds.length % playerCount];
     const seller = sellerId === undefined ? undefined : state.players[sellerId];
     if (sellerId !== undefined && seller !== undefined && seller.shares > 0) {
@@ -46,14 +54,6 @@ function play(seed: number, playerCount: number): GameState {
           // Nicht finanzierbar ist ein gültiges Marktergebnis.
         }
       }
-    }
-    const round = state.rounds[state.rounds.length - 1];
-    if (round === undefined) throw new Error('Keine Runde.');
-    for (let index = 0; index < state.playerOrder.length; index += 1) {
-      const playerId = state.playerOrder[index];
-      const option = round.event.options[(seed + index + round.number) % round.event.options.length];
-      if (playerId === undefined || option === undefined) throw new Error('Simulationsdaten fehlen.');
-      state = castVote(state, playerId, option.id, seed + round.number);
     }
     assertShareInvariant(state);
     if (state.phase === 'result') state = advanceToNextRound(state, seed + round.number + 1);

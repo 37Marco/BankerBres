@@ -38,6 +38,13 @@ function ready(players: readonly PlayerInput[] = twoPlayers, seed: string | numb
   return finishIntroduction(createInitialGameState('GAME', players, seed, 1), 2);
 }
 
+function tradingReady(players: readonly PlayerInput[] = twoPlayers, seed: string | number = 1): GameState {
+  let state = ready(players, seed);
+  const optionId = state.rounds[0]?.event.options[0]?.id ?? '';
+  for (const playerId of state.playerOrder) state = castVote(state, playerId, optionId, 3);
+  return state;
+}
+
 function order(state: GameState, playerId: string, side: 'buy' | 'sell', quantity: number, id: string): GameState {
   return processOrder(state, {
     id,
@@ -68,7 +75,7 @@ describe('Spielinitialisierung', () => {
 
 describe('Orders und Aktieninvariante', () => {
   it('verkauft, kauft und aktualisiert Rappen, Kurs sowie Kennzahlen', () => {
-    let state = ready();
+    let state = tradingReady();
     const saleQuote = getOrderQuote(state, { playerId: 'a', side: 'sell', quantity: 400 });
     state = order(state, 'a', 'sell', 400, 'sell-a');
     expect(state.players.a?.cashCents).toBe(saleQuote.totalCents);
@@ -82,13 +89,13 @@ describe('Orders und Aktieninvariante', () => {
     expect(state.players.a?.cashCents).toBe(cash === undefined ? -1 : 0);
     expect(state.players.a?.shares).toBe(1_000);
     expect(state.availableShares).toBe(0);
-    expect(state.currentPriceCents).toBe(100_000);
+    expect(state.currentPriceCents).toBe(state.fundamentalPriceCents);
     expect(assertShareInvariant(state)).toBe(true);
   });
 
   it('behandelt doppelte Order-IDs idempotent', () => {
-    const state = ready();
-    const request = { id: 'same', playerId: 'a', side: 'sell' as const, quantity: 10, expectedMarketRevision: 0, submittedAt: 1 };
+    const state = tradingReady();
+    const request = { id: 'same', playerId: 'a', side: 'sell' as const, quantity: 10, expectedMarketRevision: state.marketRevision, submittedAt: 1 };
     const first = processOrder(state, request, 2);
     const duplicate = processOrder(first.state, request, 3);
     expect(duplicate.duplicate).toBe(true);
@@ -97,7 +104,7 @@ describe('Orders und Aktieninvariante', () => {
   });
 
   it('lehnt parallele veraltete, ungedeckte oder zu grosse Orders ab', () => {
-    const initial = ready();
+    const initial = tradingReady();
     const afterFirst = order(initial, 'a', 'sell', 100, 'first');
     expect(() => processOrder(afterFirst, {
       id: 'stale', playerId: 'b', side: 'sell', quantity: 100, expectedMarketRevision: 0, submittedAt: 2,
@@ -110,10 +117,11 @@ describe('Orders und Aktieninvariante', () => {
     })).toThrowError(/nicht genügend Aktien/);
   });
 
-  it('sperrt Handel in der Pause und öffnet ihn danach wieder', () => {
-    const state = pauseGame(ready(), 3);
+  it('sperrt Handel während Abstimmung und Pause und öffnet ihn beim Ergebnis', () => {
+    expect(() => processOrder(ready(), { id: 'v', playerId: 'a', side: 'sell', quantity: 1, submittedAt: 3 })).toThrowError(/Handelsfenster/);
+    const state = pauseGame(tradingReady(), 4);
     expect(() => processOrder(state, { id: 'p', playerId: 'a', side: 'sell', quantity: 1, submittedAt: 4 })).toThrowError(/Pause/);
-    expect(resumeGame(state, 5).phase).toBe('decision');
+    expect(resumeGame(state, 5).phase).toBe('result');
   });
 });
 
@@ -202,7 +210,7 @@ describe('Spielende und Rangliste', () => {
     const finalOptionId = state.rounds[9]?.event.options[0]?.id ?? '';
     for (const playerId of state.playerOrder.slice(0, -1)) state = castVote(state, playerId, finalOptionId, 300);
     expect(state.phase).toBe('decision');
-    expect(state.marketOpen).toBe(true);
+    expect(state.marketOpen).toBe(false);
     expect(state.finalResults).toBeNull();
     const lastPlayerId = state.playerOrder[state.playerOrder.length - 1];
     if (lastPlayerId === undefined) throw new Error('Letzter Spieler fehlt.');
@@ -210,14 +218,19 @@ describe('Spielende und Rangliste', () => {
     expect(state.rounds).toHaveLength(10);
     expect(new Set(state.rounds.map((round) => round.eventId)).size).toBe(10);
     expect(state.rounds[9]?.event.finalOnly).toBe(true);
+    expect(state.phase).toBe('result');
+    expect(state.marketOpen).toBe(true);
+    expect(state.finalResults).toBeNull();
+    expect(state.rounds[9]?.resolution).not.toBeNull();
+    state = advanceToNextRound(state, 302);
+    expect(state.phase).toBe('finished');
     expect(state.marketOpen).toBe(false);
     expect(state.finalResults?.rankings).toHaveLength(4);
-    expect(state.rounds[9]?.resolution).not.toBeNull();
-    expect(() => processOrder(state, { id: 'late', playerId: 'a', side: 'sell', quantity: 1, submittedAt: 999 })).toThrowError(/geschlossen/);
+    expect(() => processOrder(state, { id: 'late', playerId: 'a', side: 'sell', quantity: 1, submittedAt: 999 })).toThrowError(/Handelsfenster/);
   });
 
   it('sortiert Vermögen und vergibt nachvollziehbare Auszeichnungen', () => {
-    let state = ready();
+    let state = tradingReady();
     state = order(state, 'a', 'sell', 1_000, 'all-a');
     const rankings = calculateRankings(state);
     // Der Verkäufer realisiert den Durchschnitt der Kurve; der verbleibende
@@ -234,7 +247,7 @@ describe('Spielende und Rangliste', () => {
 
   it('verwendet DomainError-Codes für Integrationen', () => {
     try {
-      processOrder(ready(), { id: 'x', playerId: 'unknown', side: 'sell', quantity: 1, submittedAt: 1 });
+      processOrder(tradingReady(), { id: 'x', playerId: 'unknown', side: 'sell', quantity: 1, submittedAt: 1 });
       throw new Error('Erwarteter Fehler blieb aus.');
     } catch (error) {
       expect(error).toBeInstanceOf(DomainError);

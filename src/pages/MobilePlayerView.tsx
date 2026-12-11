@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrandMark } from '../components/BrandMark';
 import { ConnectionStatus } from '../components/ConnectionStatus';
 import { MarketChart } from '../components/MarketChart';
@@ -18,6 +18,8 @@ export interface MobilePlayerViewProps {
   quote: QuoteView;
   chartPoints: ChartPoint[];
   event: EventView;
+  phase: string;
+  transitionAt?: number | null;
   round: number;
   totalRounds: number;
   votesCast: number;
@@ -32,9 +34,20 @@ export interface MobilePlayerViewProps {
   onRetryConnection?: () => void;
 }
 
-export function MobilePlayerView({ brand, market, portfolio, quote, chartPoints, event, round, totalRounds, votesCast, playerCount, connection, tradeBusy = false, onTradeSideChange, onQuantityChange, onConfirmTrade, onRefreshQuote, onSelectVote, onRetryConnection }: MobilePlayerViewProps) {
-  const [activeTab, setActiveTab] = useState<'trade' | 'vote'>('trade');
-  const voteOpen = event.options.some((option) => !option.disabled) && !event.options.some((option) => option.selected);
+export function MobilePlayerView({ brand, market, portfolio, quote, chartPoints, event, phase, transitionAt, round, totalRounds, votesCast, playerCount, connection, tradeBusy = false, onTradeSideChange, onQuantityChange, onConfirmTrade, onRefreshQuote, onSelectVote, onRetryConnection }: MobilePlayerViewProps) {
+  const [secondsRemaining, setSecondsRemaining] = useState(0);
+  useEffect(() => {
+    if (phase !== 'result' || transitionAt === null || transitionAt === undefined) { setSecondsRemaining(0); return; }
+    const update = () => setSecondsRemaining(Math.max(0, Math.ceil((transitionAt - Date.now()) / 1_000)));
+    update();
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [phase, transitionAt]);
+
+  const isDecision = phase === 'decision';
+  const isTrading = phase === 'result' && market.isOpen;
+  const hasVoted = event.options.some((option) => option.selected);
+
   return (
     <main className="mobile-shell player-view">
       <OfflineBanner visible={connection === 'offline'} onRetry={onRetryConnection} />
@@ -43,15 +56,34 @@ export function MobilePlayerView({ brand, market, portfolio, quote, chartPoints,
         <div className="portfolio-main"><small id="portfolio-title">Gesamtvermögen · {portfolio.playerName}</small><strong>{formatCurrency(portfolio.wealth)}</strong></div>
         <dl><div><dt>Bargeld</dt><dd>{formatCurrency(portfolio.cash)}</dd></div><div><dt>Aktien</dt><dd>{formatNumber(portfolio.shares)}</dd></div></dl>
       </section>
-      <nav className="mobile-tabs" aria-label="Spielbereiche"><button aria-pressed={activeTab === 'trade'} className={activeTab === 'trade' ? 'active' : ''} type="button" onClick={() => setActiveTab('trade')}>Handeln</button><button aria-pressed={activeTab === 'vote'} className={`${activeTab === 'vote' ? 'active ' : ''}${voteOpen ? 'vote-open' : ''}`} type="button" onClick={() => setActiveTab('vote')}>Abstimmen <span>{event.options.some((option) => option.selected) ? '✓' : `${votesCast}/${playerCount}`}</span></button></nav>
-      <div className="mobile-tab-content" aria-live="polite">
-        {activeTab === 'trade' ? <>
+
+      <div className="mobile-phase-content" aria-live="polite">
+        {isDecision && <>
+          <div className={`mobile-phase-banner mobile-phase-banner--vote${hasVoted ? ' complete' : ''}`} role="status">
+            <strong>{hasVoted ? 'Stimme abgegeben' : 'Jetzt abstimmen'}</strong>
+            <span>{hasVoted ? `${votesCast}/${playerCount} Stimmen · warte auf die anderen` : 'Der Handel ist bis zum Ergebnis gesperrt'}</span>
+          </div>
+          <MobileVotePanel event={event} round={round} totalRounds={totalRounds} onSelectOption={onSelectVote} />
+        </>}
+
+        {isTrading && <>
+          <section className="mobile-result-summary" aria-labelledby={`mobile-result-${event.id}`}>
+            <div><span>ERGEBNIS · HANDEL JETZT OFFEN</span><strong>{secondsRemaining}</strong></div>
+            <h2 id={`mobile-result-${event.id}`}>{event.title}</h2>
+            <p>{event.description}</p>
+          </section>
           <section className="mobile-trade-market" aria-label="Aktueller Aktienkurs">
-            <div><small>{brand.ticker} · {market.isOpen ? 'HANDEL OFFEN' : 'BÖRSE GESCHLOSSEN'}</small><strong>{formatCurrency(market.price, 2)}</strong><span className={market.changePercent >= 0 ? 'positive' : 'negative'}>{formatPercent(market.changePercent)}</span></div>
+            <div><small>{brand.ticker} · NOCH {secondsRemaining} SEKUNDEN</small><strong>{formatCurrency(market.price, 2)}</strong><span className={market.changePercent >= 0 ? 'positive' : 'negative'}>{formatPercent(market.changePercent)}</span></div>
             <MarketChart points={chartPoints.slice(-20)} compact showDecisionMarkers={false} />
           </section>
-          <TradeTicket quote={quote} busy={tradeBusy} disabled={!market.isOpen || connection !== 'online'} onSideChange={onTradeSideChange} onQuantityChange={onQuantityChange} onConfirm={onConfirmTrade} onRefreshQuote={onRefreshQuote} />
-        </> : <MobileVotePanel event={event} round={round} totalRounds={totalRounds} onSelectOption={onSelectVote} />}
+          <TradeTicket quote={quote} busy={tradeBusy} disabled={connection !== 'online'} onSideChange={onTradeSideChange} onQuantityChange={onQuantityChange} onConfirm={onConfirmTrade} onRefreshQuote={onRefreshQuote} />
+        </>}
+
+        {!isDecision && !isTrading && <section className="mobile-phase-waiting" role="status">
+          <span>{phase === 'paused' ? 'SPIEL PAUSIERT' : 'GLEICH GEHT ES LOS'}</span>
+          <h2>{phase === 'paused' ? 'Kurze Verschnaufpause.' : 'Schau zum Host-Bildschirm.'}</h2>
+          <p>{phase === 'paused' ? 'Abstimmen und Handeln sind vorübergehend gesperrt.' : 'Nach der Einführung erscheint die erste Abstimmung automatisch auf deinem Handy.'}</p>
+        </section>}
       </div>
     </main>
   );

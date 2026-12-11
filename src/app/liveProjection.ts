@@ -145,7 +145,7 @@ export function projectLivePublic(
     round: round.number,
     roundCount: gameConfig.rounds,
     revision,
-    tradeOpen: state.marketOpen && state.phase !== 'paused',
+    tradeOpen: state.marketOpen && state.phase === 'result',
     playerCount: state.playerOrder.length,
     votedCount: Object.keys(round.votes).length,
     priceRappen: state.currentPriceCents,

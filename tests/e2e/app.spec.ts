@@ -40,7 +40,7 @@ test('Demo wechselt von der Einführung in den Entscheidungsbildschirm', async (
   await page.getByRole('button', { name: 'Einführung überspringen' }).click();
 
   await expect(page.getByText('JETZT ENTSCHEIDET IHR')).toBeVisible();
-  await expect(page.getByText('Handel bleibt geöffnet')).toBeVisible();
+  await expect(page.getByText('Handel pausiert · jetzt abstimmen')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abstimmung auswerten' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Host' }).click();

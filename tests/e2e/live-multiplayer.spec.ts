@@ -58,8 +58,8 @@ test('host reload and two independent players join the live Firebase game', asyn
     await host.getByRole('button', { name: /berspringen/ }).click();
     await expect(host.getByText('JETZT ENTSCHEIDET IHR')).toBeVisible({ timeout: 20_000 });
     await expect(firstPlayer.getByText(/Gesamtverm/)).toBeVisible({ timeout: 20_000 });
-    await expect(firstPlayer.getByRole('button', { name: 'Handeln' })).toBeVisible();
-    await firstPlayer.getByRole('button', { name: /Abstimmen/ }).click();
+    await expect(firstPlayer.getByText('Jetzt abstimmen')).toBeVisible();
+    await expect(firstPlayer.getByRole('button', { name: 'Handeln' })).toHaveCount(0);
     await expect(firstPlayer.locator('.mobile-vote__options button')).toHaveCount(2);
   } finally {
     await Promise.all([
